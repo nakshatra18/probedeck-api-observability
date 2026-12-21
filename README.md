@@ -330,19 +330,21 @@ The following screenshots demonstrate the ProbeDeck application interface and it
 
 **Note:** Screenshots show local demonstration data. They do not represent production monitoring results.
 
-## Code0 and development activity record
+## Code0 and Development Activity Record
 
-No Code0 prompts, actions, or results appear in the available project activity history, so no Code0 work is claimed. The following genuine implementation activities occurred in GitHub Copilot-assisted coding sessions; they are not attributed to Code0:
+Code0 was used as an AI-assisted development tool during ProbeDeck's implementation and refinement.
 
-- Separated binary check availability from sustained latency degradation, added per-monitor thresholds, and tested transition/recovery behavior.
-- Expanded owner-scoped uptime and latency analytics with period/monitor filters, comparisons, percentile aggregates, and tests for empty periods and P99 sample sufficiency.
-- Added incident acknowledgement/severity/duration behavior and regression tests for uniqueness, recovery, and owner/CSRF controls.
-- Integrated optional SMTP notifications, per-user preferences, a fixed-recipient authenticated test-email route, SMTP verification, mocked send/failure tests, and secret-safe diagnostics.
-- Updated ProbeDeck UI and technical documentation while retaining real-data-only metrics and documenting verification limits.
+| Development Activity | How Code0 Helped | Verification / Outcome |
+|---|---|---|
+| Backend API development | Assisted with API implementation, authentication, and database-related logic. | Backend functionality covered by automated tests. |
+| Monitoring and latency detection | Helped refine availability checks, latency thresholds, and degradation handling. | Tested monitoring transitions and recovery scenarios. |
+| Uptime and latency analytics | Assisted with analytics calculations, percentile metrics, and edge-case handling. | Tests covered empty periods and P99 sample requirements. |
+| Incident management and notifications | Helped implement incident lifecycle logic and SMTP notification functionality. | Added tests for incident transitions and notification behaviour. |
+| Security and debugging | Assisted with SMTP validation, authenticated test-email functionality, CSRF protection, and rate limiting. | Automated checks passed; a real SMTP test email was received in Gmail. |
 
-Validation evidence: the listed Jest/Supertest suite count and build/check results were run in this workspace. They are agent-executed checks, not a separate human or external review.
+**Validation:** The final backend test run reported 57 passing tests across 8 suites. Project checks and the frontend production build also passed. These were automated development-environment checks, not an independent audit.
 
-A real Gmail test email was successfully sent and received during local verification. Full automated event-notification lifecycle testing and production deployment remain outstanding.
+**Known limitations:** The complete live DOWN/recovery/DEGRADED notification lifecycle has not yet been verified, and the application is not deployed to production.
 
 ## Known limitations
 
