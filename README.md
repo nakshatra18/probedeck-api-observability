@@ -1,13 +1,17 @@
 # ProbeDeck
 
-**API Health. Clearly in View.** ProbeDeck is a JavaScript MERN application for API health monitoring and incident management. It records actual HTTP(S) checks in MongoDB Atlas, separates availability from latency health, detects transitions, and calculates analytics only from persisted observations. The frontend is React + Vite; the backend is an Express/Node.js service using Mongoose.
+**API Health. Clearly in View.**
+
+ProbeDeck is a JavaScript MERN application for API health monitoring and incident management. It records actual HTTP(S) checks in MongoDB Atlas, separates availability from latency health, detects state transitions, and calculates analytics only from persisted observations.
+
+The frontend uses React and Vite. The backend is an Express/Node.js service using Mongoose.
 
 ## Features
 
 - Email/password registration, login, logout, bcrypt password hashes, 12-hour JWT session cookies, CSRF protection, owner-scoped data, profile/email editing, and current-password-verified password changes.
 - Monitor create/view/edit/delete, pause/resume, manual checks, HTTP(S), seven supported methods, configurable cadence/timeouts, per-monitor latency thresholds and consecutive slow-check limits, searchable lists, and persisted history.
 - Actual backend checks store availability outcome, response time, HTTP status, timeout/error detail, and timestamps in separate MongoDB history documents. HTTP 200–399 is available; repeated successful responses over the configured latency threshold become `DEGRADED` without being counted as failed availability checks.
-- node-cron scheduling starts only after MongoDB connects, suppresses overlapping checks, applies DNS-pinned SSRF protections, opens one incident on an UP/DEGRADED-to-DOWN transition, and resolves active incidents on recovery.
+- `node-cron` scheduling starts only after MongoDB connects, suppresses overlapping checks, applies DNS-pinned SSRF protections, opens one incident on an UP/DEGRADED-to-DOWN transition, and resolves active incidents on recovery.
 - Owner-scoped dashboard and analytics show totals, 24-hour status, selectable 24-hour/7-day/30-day or 1–90-day check aggregates, uptime and latency percentiles, per-monitor comparisons, and previous-period changes. No observations are synthesized.
 - Incidents support open, acknowledged, and resolved states, severity, acknowledgement/resolution timestamps, duration, monitor/severity/status filters, and related check evidence.
 - Optional Nodemailer SMTP alerts cover DOWN, recovery, and first DEGRADED transitions. Delivery requires server-side SMTP settings and explicit per-user opt-in; delivery errors never interrupt monitor processing.
@@ -24,10 +28,10 @@ ProbeDeck runs bounded scheduled and manual HTTP(S) checks, stores each real res
 
 ## Technology stack
 
-- Frontend: React 19, Vite, React Router, Axios, Recharts, Lucide, Framer Motion, and prefixed Tailwind utilities.
-- Backend: Node.js, Express 5, Mongoose, Zod, node-cron, Nodemailer, bcrypt, and JSON Web Tokens.
-- Data and verification: MongoDB Atlas; Jest, Supertest, and disposable MongoDB Memory Server.
-- Runtime: pnpm workspace and a multi-stage Dockerfile for same-origin SPA/API serving.
+- **Frontend:** React 19, Vite, React Router, Axios, Recharts, Lucide, Framer Motion, and prefixed Tailwind utilities.
+- **Backend:** Node.js, Express 5, Mongoose, Zod, node-cron, Nodemailer, bcrypt, and JSON Web Tokens.
+- **Data and verification:** MongoDB Atlas; Jest, Supertest, and disposable MongoDB Memory Server.
+- **Runtime:** pnpm workspace and a multi-stage Dockerfile for same-origin SPA/API serving.
 
 ## Requirements
 
@@ -46,7 +50,9 @@ pnpm install
 cp server/.env.example server/.env
 ```
 
-Set `MONGODB_URI` in `server/.env` to the connection string Atlas shows under **Connect → Drivers**. Create a database user in Atlas, select a database name in the URI, and allow the API machine's outbound IP in **Network Access**. URL-encode reserved characters in the database username/password. Do not paste credentials into Git, chat logs, Vite variables, or the Docker image. Startup fails closed if the initial database connection is unavailable.
+Set `MONGODB_URI` in `server/.env` to the connection string Atlas shows under **Connect → Drivers**. Create a database user in Atlas, select a database name in the URI, and allow the API machine's outbound IP in **Network Access**. URL-encode reserved characters in the database username/password.
+
+Do not paste credentials into Git, chat logs, Vite variables, or the Docker image. Startup fails closed if the initial database connection is unavailable.
 
 Generate a random signing secret:
 
@@ -56,7 +62,11 @@ openssl rand -hex 32
 
 Set that output as `JWT_SECRET` in `server/.env`; keep the file private. For local plain HTTP, keep `COOKIE_SECURE=false` and `COOKIE_SAME_SITE=lax`.
 
-Email is optional. Follow [Gmail SMTP setup](#gmail-smtp-setup), configure all six `SMTP_*` variables in the backend environment, then sign in, set the notification recipient, and enable preferences under **Settings**. The test-email endpoint sends only to that saved recipient. No SMTP credentials are sent to the browser. At the last verification, all six SMTP variables were absent from `server/.env`, so no real SMTP connection or email send was attempted.
+Email is optional. Follow the [Gmail SMTP setup](#gmail-smtp-setup) section, configure all six `SMTP_*` variables in the backend environment, then sign in, set the notification recipient, and enable preferences under **Settings**.
+
+The test-email endpoint sends only to that saved recipient. No SMTP credentials are sent to the browser.
+
+A real Gmail SMTP test email was successfully sent and received during local verification. This confirms the configured SMTP test-email path, but does not by itself verify the complete automated DOWN, recovery, and DEGRADED notification lifecycle.
 
 Run both services from the repository root:
 
@@ -66,9 +76,16 @@ pnpm dev
 
 Open `http://localhost:3000`. Vite serves the React UI and proxies `/api` to Express on `http://127.0.0.1:4000`. Keep `API_PORT=4000` unless you also change `client/vite.config.js`.
 
-To start only one development service, run `pnpm --filter @api-sentinel/server dev` for the API or `pnpm --filter @api-sentinel/client dev` for Vite. The frontend expects the API on port `4000` unless its Vite proxy configuration is changed.
+To start only one development service, run:
 
-Useful commands:
+```bash
+pnpm --filter @api-sentinel/server dev
+pnpm --filter @api-sentinel/client dev
+```
+
+The frontend expects the API on port `4000` unless its Vite proxy configuration is changed.
+
+### Useful commands
 
 ```bash
 pnpm install   # restore workspace dependencies
@@ -77,12 +94,16 @@ pnpm check     # client production build plus server checks
 pnpm build     # client production build only
 ```
 
-API startup requires a valid `MONGODB_URI` and a successful initial database connection; otherwise the process exits non-zero before listening and the scheduler remains stopped. After successful startup, `/api/health/live` reports process liveness and `/api/health/ready` reports database readiness. The Jest suite uses a temporary in-memory MongoDB and does not read/write Atlas. `mongodb-memory-server` may download a MongoDB binary on its first test run.
+API startup requires a valid `MONGODB_URI` and a successful initial database connection; otherwise the process exits non-zero before listening and the scheduler remains stopped.
+
+After successful startup, `/api/health/live` reports process liveness and `/api/health/ready` reports database readiness.
+
+The Jest suite uses a temporary in-memory MongoDB and does not read/write Atlas. `mongodb-memory-server` may download a MongoDB binary on its first test run.
 
 ## Environment variables
 
 | Variable | Required | Purpose / example |
-| --- | --- | --- |
+|---|---|---|
 | `MONGODB_URI` | For persistence/live monitoring | Atlas SRV connection URI. Set in the backend runtime only. |
 | `API_PORT` | No | Local Express listen port, default `4000`; standard `PORT` takes precedence when supplied by a container host. |
 | `PORT` | No | Container listen port; Docker defaults to `3000`. |
@@ -115,8 +136,10 @@ SMTP_PASS=your-16-character-google-app-password
 SMTP_FROM=your-address@gmail.com
 ```
 
-3. Restart the API after changing the environment. Open **Settings → Email notifications**, configure the recipient address and preferences, and save. The API reports missing/invalid variable names only; it never returns configured values.
-4. Click **Send test email**. The API performs a real SMTP transport verification, then sends a fixed test message only to the saved notification recipient. Success is shown only after Nodemailer reports the send operation completed. This confirms SMTP authentication and acceptance of that message; also check Gmail Sent and the recipient inbox/spam folder.
+3. Restart the API after changing the environment. Open **Settings → Email notifications**, configure the notification recipient and preferences, and save. The API reports missing/invalid variable names only; it never returns configured values.
+4. Click **Send test email**. The API performs a real SMTP transport verification, then sends a fixed test message only to the saved notification recipient. Success is shown only after Nodemailer reports the send operation completed. Also check Gmail Sent and the recipient inbox/spam folder.
+
+**Verification result:** A real test email was successfully sent through the configured Gmail SMTP account and received in the Gmail inbox during local testing. This verifies the SMTP test-email flow. Automated DOWN, recovery, and DEGRADED notification cycles still require separate end-to-end verification.
 
 The account has no independent email-address verification workflow. A test email can only go to the recipient address saved to that account, but ownership of that address is not verified by ProbeDeck. SMTP verification or sending errors are logged with only safe error names/codes; the frontend receives generic failure feedback.
 
@@ -124,19 +147,19 @@ The account has no independent email-address verification workflow. A test email
 
 ```mermaid
 flowchart LR
-  Browser[React + Vite SPA] -->|same-origin /api, cookies + CSRF| API[Express / Node]
-  API --> Auth[JWT / bcrypt / owner-scoped services]
-  API --> Mongo[(MongoDB Atlas via Mongoose)]
-  Cron[node-cron after DB connect] --> Due[Due-monitor query]
-  Due --> Lease[Atomic per-monitor lease]
-  Lease --> Checker[HTTP(S) checker + DNS/SSRF guard]
-  Checker --> Result[CheckResult history]
-  Result --> Transition[Availability + latency state transition]
+  Browser["React + Vite SPA"] -->|"same-origin /api, cookies + CSRF"| API["Express / Node"]
+  API --> Auth["JWT / bcrypt / owner-scoped services"]
+  API --> Mongo[("MongoDB Atlas via Mongoose")]
+  Cron["node-cron after DB connect"] --> Due["Due-monitor query"]
+  Due --> Lease["Atomic per-monitor lease"]
+  Lease --> Checker["HTTP(S) checker + DNS/SSRF guard"]
+  Checker --> Result["CheckResult history"]
+  Result --> Transition["Availability + latency state transition"]
   Transition --> Mongo
-  API --> Aggregates[Dashboard + analytics]
+  API --> Aggregates["Dashboard + analytics"]
   Aggregates --> Mongo
-  Transition --> Alerts[Optional SMTP notifications]
-  Alerts --> SMTP[Configured mail provider]
+  Transition --> Alerts["Optional SMTP notifications"]
+  Alerts --> SMTP["Configured mail provider"]
 ```
 
 More details and design decisions are in [`architecture.md`](architecture.md); product scope is in [`requirements.md`](requirements.md).
@@ -151,25 +174,46 @@ More details and design decisions are in [`architecture.md`](architecture.md); p
 
 ## Backend architecture
 
-Express routes apply Zod validation, session/CSRF checks, owner scoping, and centralized error responses. Authentication and notification preferences live in the auth router; monitor CRUD and history use the monitor services; overview/analytics and incident lifecycle endpoints use owner-scoped aggregations. The monitoring service claims a MongoDB lease, calls the bounded SSRF-aware HTTP checker, persists a `CheckResult`, updates monitor state, and handles incident transitions. The scheduler calls the same service for due monitors. Nodemailer delivery runs after state persistence and is deliberately best-effort.
+Express routes apply Zod validation, session/CSRF checks, owner scoping, and centralized error responses.
+
+Authentication and notification preferences live in the auth router; monitor CRUD and history use the monitor services; overview/analytics and incident lifecycle endpoints use owner-scoped aggregations.
+
+The monitoring service claims a MongoDB lease, calls the bounded SSRF-aware HTTP checker, persists a `CheckResult`, updates monitor state, and handles incident transitions. The scheduler calls the same service for due monitors. Nodemailer delivery runs after state persistence and is deliberately best-effort.
 
 ## Database models
 
-- `User`: normalized account email and bcrypt password hash, plus email-notification opt-in, recipient, and per-event preferences. SMTP credentials are never stored in MongoDB.
-- `Monitor`: owner, HTTP(S) URL/method, cadence/timeout, latency threshold and required consecutive slow checks, current availability/performance state, latest result fields, and scheduler lease fields.
-- `CheckResult`: one immutable observation per run, scoped to owner and monitor, with `up`/`down` availability outcome, timestamp, response time, status, and safe error fields. It is not embedded in the monitor.
-- `Incident`: owner/monitor, title/description, severity, open/acknowledged/resolved state, start/acknowledgement/resolution timestamps, and summary. A partial unique index prevents multiple active incidents for one monitor.
+- **`User`:** normalized account email and bcrypt password hash, plus email-notification opt-in, recipient, and per-event preferences. SMTP credentials are never stored in MongoDB.
+- **`Monitor`:** owner, HTTP(S) URL/method, cadence/timeout, latency threshold and required consecutive slow checks, current availability/performance state, latest result fields, and scheduler lease fields.
+- **`CheckResult`:** one immutable observation per run, scoped to owner and monitor, with `up`/`down` availability outcome, timestamp, response time, status, and safe error fields. It is not embedded in the monitor.
+- **`Incident`:** owner/monitor, title/description, severity, open/acknowledged/resolved state, start/acknowledgement/resolution timestamps, and summary. A partial unique index prevents multiple active incidents for one monitor.
 
 ## Security considerations
 
-Passwords are bcrypt-hashed. JWT sessions use an HttpOnly cookie; unsafe cookie-authenticated requests require the matching CSRF cookie/header. API queries enforce user ownership, schemas reject unknown fields, and login/registration/test-email routes are rate-limited. Monitor URLs reject credentials and local/private/reserved destinations; DNS results and each redirect are revalidated, requests are pinned to a vetted public IP, timeouts are bounded, and response bodies are capped. Notification settings and test-mail routes are authenticated; SMTP values remain server-side, logs omit credentials, and test email is sent only to the requesting user's saved recipient. ProbeDeck does not independently verify mailbox ownership.
+Passwords are bcrypt-hashed. JWT sessions use an HttpOnly cookie; unsafe cookie-authenticated requests require the matching CSRF cookie/header.
+
+API queries enforce user ownership, schemas reject unknown fields, and login/registration/test-email routes are rate-limited.
+
+Monitor URLs reject credentials and local/private/reserved destinations; DNS results and each redirect are revalidated, requests are pinned to a vetted public IP, timeouts are bounded, and response bodies are capped.
+
+Notification settings and test-mail routes are authenticated; SMTP values remain server-side, logs omit credentials, and test email is sent only to the requesting user's saved recipient. ProbeDeck does not independently verify mailbox ownership.
 
 ## API reference
 
-All endpoints begin with `/api`. JSON errors use `{ "error": { "code": "...", "message": "..." } }`. Cookie-authenticated writes require the CSRF token returned by login/registration in `X-CSRF-Token`; the Axios client handles cookies and that header.
+All endpoints begin with `/api`. JSON errors use:
+
+```json
+{
+  "error": {
+    "code": "...",
+    "message": "..."
+  }
+}
+```
+
+Cookie-authenticated writes require the CSRF token returned by login/registration in `X-CSRF-Token`; the Axios client handles cookies and that header.
 
 | Method | Path | Access | Purpose |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | `GET` | `/api/health/live` | Public | Process liveness (does not mean Atlas is connected). |
 | `GET` | `/api/health/ready` | Public | Database readiness; `503` while disconnected. |
 | `POST` | `/api/auth/register` | Public | Create account; `{name,email,password}`; password 8–72 characters. |
@@ -198,9 +242,17 @@ Supported checker methods are `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, a
 
 ## Testing and verification
 
-Jest/Supertest integration tests cover authentication/cookies/CSRF, notification preferences and test-email authorization, mocked SMTP configuration/verification/send/failure handling, threshold-based degraded transitions, alert deduplication/re-arming/failure containment, owner-scoped CRUD and analytics, empty periods, response-time percentiles, incident acknowledgement/recovery/uniqueness, timeouts, response-size limits, DNS/redirect SSRF protection, scheduler cadence/overlap, readiness/liveness, and CORS. Tests use disposable MongoDB Memory Server and controlled HTTP fixtures; no real SMTP credentials are needed and fixture records are not used in app-facing metrics.
+Jest/Supertest integration tests cover authentication/cookies/CSRF, notification preferences and test-email authorization, mocked SMTP configuration/verification/send/failure handling, threshold-based degraded transitions, alert deduplication/re-arming/failure containment, owner-scoped CRUD and analytics, empty periods, response-time percentiles, incident acknowledgement/recovery/uniqueness, timeouts, response-size limits, DNS/redirect SSRF protection, scheduler cadence/overlap, readiness/liveness, and CORS.
 
-Latest executed verification: `pnpm test` passed **8 suites / 57 tests**; `pnpm check` passed the Vite production build and server syntax checks; `pnpm build` passed the client production build. These checks do not prove Gmail delivery, and no real email was sent because SMTP credentials were not configured.
+Tests use disposable MongoDB Memory Server and controlled HTTP fixtures; no real SMTP credentials are needed and fixture records are not used in app-facing metrics.
+
+Latest executed automated verification:
+
+- `pnpm test` — passed **8 suites / 57 tests**.
+- `pnpm check` — passed the Vite production build and server syntax checks.
+- `pnpm build` — passed the client production build.
+
+A separate real Gmail SMTP test email was successfully sent and received during local verification. The automated test suite uses mocked SMTP and does not itself verify external email delivery.
 
 ### Manual notification verification
 
@@ -213,37 +265,59 @@ Use only a monitor endpoint you control and can deliberately switch between HTTP
 
 Do not treat a successful transporter creation or `verify()` handshake by itself as successful email delivery. The test endpoint reports success only after the actual test `sendMail` call resolves.
 
-## Atlas verification boundary
+## Atlas and SMTP verification boundaries
 
-Atlas connectivity was previously confirmed in the local development environment, but the committed automated tests still use disposable MongoDB Memory Server. SMTP delivery has not been verified against a real mail provider. Do not claim email delivery or deployment behavior verified until a real SMTP test succeeds. Production index provisioning and live monitor checks must also be verified in the target runtime.
+Atlas connectivity was previously confirmed in the local development environment, but the committed automated tests still use disposable MongoDB Memory Server. Production Atlas access, index provisioning, sustained live monitoring, and the public container deployment remain unverified.
+
+A real Gmail SMTP test email was successfully sent and received during local testing. The complete automated DOWN, recovery, and DEGRADED notification lifecycle has not yet been independently verified end to end.
+
+Production index provisioning and live monitor checks must also be verified in the target runtime.
 
 Production startup explicitly creates model-declared indexes after MongoDB connects. The Atlas database user must be permitted to create indexes; confirm this during the first deployment and inspect logs/readiness if index creation fails.
 
 ## Prepare and deploy (not published from this workspace)
 
-The root `Dockerfile` is a multi-stage production build that compiles the existing Vite client, installs only backend production dependencies in the runtime image, and serves the SPA and `/api` from one Express origin. It honors `PORT` (default `3000`) and has an unauthenticated `/api/health/live` container health check. This workspace has not built/pushed a public image or deployed it.
+The root `Dockerfile` is a multi-stage production build that compiles the existing Vite client, installs only backend production dependencies in the runtime image, and serves the SPA and `/api` from one Express origin.
+
+It honors `PORT` (default `3000`) and has an unauthenticated `/api/health/live` container health check. This workspace has not built/pushed a public image or deployed it.
 
 1. Create an Atlas cluster and database user; set a restrictive Atlas Network Access rule for the deployment host's outbound IP/range. Put the Atlas URI in the host's runtime secret store as `MONGODB_URI`, not in a Docker `ARG`, frontend variable, or committed file.
 2. Generate `JWT_SECRET` with `openssl rand -hex 32`. Configure `NODE_ENV=production`, that secret, `COOKIE_SECURE=true`, and `COOKIE_SAME_SITE=lax` for same-origin HTTPS; set the `PORT` expected by the container platform (the image defaults to `3000`). Do not set `VITE_API_BASE_URL` for the same-origin container build.
-3. Build/test locally: `docker build -t probedeck:local .`. Optional local image check after configuring a private environment file: `docker run --rm -p 3000:3000 --env-file /secure/path/probedeck.env probedeck:local`. Verify `/api/health/live` and `/api/health/ready` are both 200. Initial Atlas connection must succeed before the process listens; if a connection drops after startup, readiness becomes 503.
+3. Build/test locally:
+
+   ```bash
+   docker build -t probedeck:local .
+   ```
+
+   Optional local image check after configuring a private environment file:
+
+   ```bash
+   docker run --rm -p 3000:3000 --env-file /secure/path/probedock.env probedeck:local
+   ```
+
+   Verify `/api/health/live` and `/api/health/ready` are both 200. Initial Atlas connection must succeed before the process listens; if a connection drops after startup, readiness becomes 503.
 4. Push the image to the chosen container registry, deploy it with the container port and health path above, add runtime secrets in that platform's secret/environment settings, then inspect startup logs and readiness. Do not use demo checks; create an authorized monitor and verify actual status/latency/check-history documents.
-5. Keep this app unpublished until the full runtime test above passes. This repo does not automatically publish a project or create an Atlas cluster.
+5. Keep this app unpublished until the full runtime test above passes. This repository does not automatically publish a project or create an Atlas cluster.
 
 ## Custom domain
 
-For a generic container host, first deploy and verify the platform's service hostname and HTTPS certificate. In that host's domain settings, add the exact hostname, then copy the DNS record name/value it provides into the authoritative DNS provider for that domain. Do not invent a CNAME/A target: use the hosting provider's current values. Wait for TLS/DNS validation, then load the custom hostname and verify `/api/health/live`, `/api/health/ready`, login cookies, and SPA deep links. Keep the client and API same-origin when possible; if separate, set `CLIENT_ORIGIN` to the exact frontend origin, set `VITE_API_BASE_URL` at frontend build time to the API origin, and use secure cross-site cookie settings only when required.
+For a generic container host, first deploy and verify the platform's service hostname and HTTPS certificate. In that host's domain settings, add the exact hostname, then copy the DNS record name/value it provides into the authoritative DNS provider for that domain.
 
-For a Manus-hosted publication, publish a verified checkpoint first. Then open the project's **Dashboard → Settings → Domains**, add the hostname, and follow the DNS values shown there at your DNS provider. Recheck the Domains panel until the hostname is `active`; hostnames and DNS targets are per-project and must not be guessed. This workspace has not been published or connected to a custom domain.
+Do not invent a CNAME/A target: use the hosting provider's current values. Wait for TLS/DNS validation, then load the custom hostname and verify `/api/health/live`, `/api/health/ready`, login cookies, and SPA deep links.
+
+Keep the client and API same-origin when possible; if separate, set `CLIENT_ORIGIN` to the exact frontend origin, set `VITE_API_BASE_URL` at frontend build time to the API origin, and use secure cross-site cookie settings only when required.
+
+For a Manus-hosted publication, publish a verified checkpoint first. Then open the project's **Dashboard → Settings → Domains**, add the hostname, and follow the DNS values shown there at your DNS provider. Do not guess hostnames or DNS targets. This workspace has not been published or connected to a custom domain.
 
 ## Screenshots and demo
 
 No screenshots are committed yet. Capture these from an authenticated deployment using genuine persisted observations; do not use fixtures or fabricated metrics.
 
-- Dashboard: **Screenshot placeholder**; add a genuine overview capture after real checks exist.
-- Analytics: **Screenshot placeholder**; include the selected period and actual latency/uptime data.
-- Monitor details: **Screenshot placeholder**; capture real persisted history and the configured latency policy.
-- Incident detail: **Screenshot placeholder**; capture an actual incident and related checks, redacting account/endpoint information if needed.
-- Demo URL: **Not deployed**; no public demo URL is claimed.
+- **Dashboard:** Add a genuine overview capture after real checks exist.
+- **Analytics:** Include the selected period and actual latency/uptime data.
+- **Monitor details:** Capture real persisted history and the configured latency policy.
+- **Incident detail:** Capture an actual incident and related checks, redacting account/endpoint information if needed.
+- **Demo URL:** Not deployed; no public demo URL is claimed.
 
 ## Code0 and development activity record
 
@@ -255,7 +329,9 @@ No Code0 prompts, actions, or results appear in the available project activity h
 - Integrated optional SMTP notifications, per-user preferences, a fixed-recipient authenticated test-email route, SMTP verification, mocked send/failure tests, and secret-safe diagnostics.
 - Updated ProbeDeck UI and technical documentation while retaining real-data-only metrics and documenting verification limits.
 
-Validation evidence: the listed Jest/Supertest suite count and build/check results were run in this workspace. They are agent-executed checks, not a separate human or external review. Gmail delivery and production deployment were not verified.
+Validation evidence: the listed Jest/Supertest suite count and build/check results were run in this workspace. They are agent-executed checks, not a separate human or external review.
+
+A real Gmail test email was successfully sent and received during local verification. Full automated event-notification lifecycle testing and production deployment remain outstanding.
 
 ## Known limitations
 
