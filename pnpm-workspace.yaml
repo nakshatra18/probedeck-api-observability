@@ -1,0 +1,9 @@
+packages:
+  - client
+  - server
+
+allowBuilds:
+  esbuild: true
+  bcrypt: true
+  mongodb-memory-server: true
+  "@parcel/watcher": false
