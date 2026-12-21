@@ -311,13 +311,24 @@ For a Manus-hosted publication, publish a verified checkpoint first. Then open t
 
 ## Screenshots and demo
 
-No screenshots are committed yet. Capture these from an authenticated deployment using genuine persisted observations; do not use fixtures or fabricated metrics.
+The following screenshots demonstrate the ProbeDeck application interface and its core capabilities.
 
-- **Dashboard:** Add a genuine overview capture after real checks exist.
-- **Analytics:** Include the selected period and actual latency/uptime data.
-- **Monitor details:** Capture real persisted history and the configured latency policy.
-- **Incident detail:** Capture an actual incident and related checks, redacting account/endpoint information if needed.
-- **Demo URL:** Not deployed; no public demo URL is claimed.
+### Dashboard
+![ProbeDeck Dashboard](screenshots/dashboard.png)
+
+### API Monitors
+![ProbeDeck Monitors](screenshots/monitors.png)
+
+### Incident Management
+![ProbeDeck Incident Management](screenshots/incident-management.png)
+
+### Analytics
+![ProbeDeck Analytics](screenshots/analytics-overview.png)
+
+### Notification and Security Settings
+![ProbeDeck Settings](screenshots/settings-notifications.png)
+
+**Note:** Screenshots show local demonstration data. They do not represent production monitoring results.
 
 ## Code0 and development activity record
 
